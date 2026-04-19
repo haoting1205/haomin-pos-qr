@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>義早 EAT MORNING — 掃碼點餐</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌅</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#faf8f5;--card:#fff;--bdr:#e8e4df;--ac:#f6ce37;--ac2:#e5bd30;--sky:#87b9ce;--gray:#4c4948;--grayL:#8a8583;--grayXL:#b5b0ab;--gn:#22c55e;--rd:#ef4444;--txt:#2d2a28;--txtL:#6d6560;--radius:14px}
+body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding-bottom:120px}
+@keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.15)}100%{transform:scale(1)}}
+.header{background:#fff;border-bottom:1px solid var(--bdr);padding:16px 20px;text-align:center;position:sticky;top:0;z-index:100}
+.logo{font-size:22px;font-weight:900;color:var(--gray);letter-spacing:3px}
+.logo span{color:var(--ac)}
+.sub{font-size:11px;color:var(--grayL);letter-spacing:4px;margin-top:2px}
+.table-info{display:inline-block;margin-top:8px;padding:4px 16px;border-radius:20px;background:var(--ac);color:var(--gray);font-weight:700;font-size:13px}
+.cats{display:flex;gap:8px;padding:14px 16px;overflow-x:auto;position:sticky;top:72px;z-index:90;background:var(--bg)}
+.cat-btn{padding:8px 18px;border-radius:24px;border:1.5px solid var(--bdr);background:#fff;color:var(--grayL);font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;white-space:nowrap;transition:all .15s}
+.cat-btn.on{background:var(--gray);color:#fff;border-color:var(--gray)}
+.menu{padding:8px 16px;display:flex;flex-direction:column;gap:10px}
+.item{display:flex;align-items:center;gap:14px;background:#fff;border-radius:var(--radius);padding:14px 16px;border:1.5px solid transparent;transition:all .15s;animation:slideUp .4s ease both;cursor:pointer}
+.item:active{transform:scale(.98)}
+.item.in-cart{border-color:var(--ac)}
+.item-emoji{font-size:36px;flex-shrink:0;width:50px;text-align:center}
+.item-info{flex:1;min-width:0}
+.item-name{font-weight:700;font-size:15px;margin-bottom:2px}
+.item-tag{font-size:11px;color:var(--grayL)}
+.item-price{font-size:18px;font-weight:900;color:var(--ac2);flex-shrink:0}
+.item-qty{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.qty-btn{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--bdr);background:#fff;color:var(--gray);font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;transition:all .1s}
+.qty-btn:active{background:var(--ac);border-color:var(--ac);color:#fff}
+.qty-num{font-weight:800;font-size:16px;min-width:20px;text-align:center}
+.cart-bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:2px solid var(--ac);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;z-index:200;box-shadow:0 -4px 20px rgba(0,0,0,.08)}
+.cart-count{background:var(--ac);color:var(--gray);width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px}
+.cart-total{font-size:20px;font-weight:900;color:var(--gray)}
+.cart-btn{padding:12px 28px;border-radius:12px;border:none;background:var(--gray);color:#fff;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit;transition:all .15s}
+.cart-btn:active{background:var(--ac);color:var(--gray)}
+.cart-btn:disabled{opacity:.4;cursor:not-allowed}
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:300;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:#fff;border-radius:20px 20px 0 0;padding:24px 20px 32px;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;animation:slideUp .3s ease}
+.modal h2{font-size:18px;font-weight:800;margin-bottom:16px;text-align:center}
+.opt-group{margin-bottom:16px}
+.opt-label{font-size:13px;color:var(--grayL);margin-bottom:8px}
+.opt-btns{display:flex;flex-wrap:wrap;gap:8px}
+.opt-btn{padding:8px 16px;border-radius:20px;border:1.5px solid var(--bdr);background:#fff;color:var(--grayL);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .12s}
+.opt-btn.on{background:var(--ac);border-color:var(--ac);color:var(--gray)}
+.note-input{width:100%;padding:10px 14px;border-radius:10px;border:1.5px solid var(--bdr);font-size:14px;font-family:inherit;outline:none;background:var(--bg)}
+.note-input:focus{border-color:var(--ac)}
+.modal-btns{display:flex;gap:10px;margin-top:16px}
+.modal-btns button{flex:1;padding:14px;border-radius:12px;border:none;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit}
+/* Order confirm */
+.confirm-item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bdr);font-size:14px}
+.confirm-total{display:flex;justify-content:space-between;font-size:20px;font-weight:900;margin-top:12px;padding-top:12px;border-top:2px solid var(--gray)}
+.success-screen{text-align:center;padding:60px 20px}
+.success-icon{font-size:64px;animation:pop .5s ease}
+.success-num{font-size:48px;font-weight:900;color:var(--ac2);margin:20px 0 8px}
+/* QR Generator tab */
+.qr-section{padding:20px;text-align:center}
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:20px}
+.qr-card{background:#fff;border-radius:var(--radius);padding:16px;border:1px solid var(--bdr);text-align:center}
+.qr-card canvas{width:120px!important;height:120px!important}
+.qr-table{font-weight:800;font-size:15px;margin-top:8px;color:var(--gray)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey:"AIzaSyAk8D1oXTYaq9E1t96bPW-1rMu0EhW1JzQ",
+  authDomain:"haomin-system.firebaseapp.com",
+  projectId:"haomin-system",
+  storageBucket:"haomin-system.firebasestorage.app",
+  messagingSenderId:"348193196599",
+  appId:"1:348193196599:web:ca6e52b93e2598c639cdb2"
+});
+const db=firebase.firestore();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="text/babel">
+const{useState,useEffect,useRef,useCallback}=React;
+
+const MENU=[
+{id:1,n:"經典牛肉麵",p:180,cat:"主食",e:"🍜",opts:[{n:"加大",p:30},{n:"加蛋",p:15},{n:"不要香菜",p:0}]},
+{id:2,n:"紅燒排骨飯",p:150,cat:"主食",e:"🍖",opts:[{n:"加飯",p:10}]},
+{id:3,n:"鮮蝦水餃",p:120,cat:"主食",e:"🥟",opts:[]},
+{id:4,n:"滷肉飯",p:60,cat:"主食",e:"🍚",opts:[{n:"加蛋",p:15},{n:"加大",p:15}]},
+{id:5,n:"雞腿便當",p:130,cat:"主食",e:"🍗",opts:[]},
+{id:6,n:"麻婆豆腐飯",p:120,cat:"主食",e:"🌶️",opts:[{n:"小辣",p:0},{n:"大辣",p:0}]},
+{id:7,n:"炒青菜",p:50,cat:"小菜",e:"🥬",opts:[]},
+{id:8,n:"涼拌小黃瓜",p:40,cat:"小菜",e:"🥒",opts:[]},
+{id:9,n:"皮蛋豆腐",p:50,cat:"小菜",e:"🫘",opts:[]},
+{id:10,n:"滷蛋",p:15,cat:"小菜",e:"🥚",opts:[]},
+{id:11,n:"滷味拼盤",p:90,cat:"小菜",e:"🍢",opts:[]},
+{id:12,n:"珍珠奶茶",p:65,cat:"飲料",e:"🧋",opts:[{n:"少冰",p:0},{n:"去冰",p:0},{n:"少糖",p:0}]},
+{id:13,n:"冬瓜茶",p:35,cat:"飲料",e:"🥤",opts:[]},
+{id:14,n:"檸檬綠茶",p:50,cat:"飲料",e:"🍋",opts:[{n:"少冰",p:0}]},
+{id:15,n:"美式咖啡",p:60,cat:"飲料",e:"☕",opts:[{n:"熱",p:0},{n:"加濃",p:10}]},
+{id:16,n:"豆花",p:45,cat:"甜點",e:"🍮",opts:[{n:"加芋圓",p:15}]},
+{id:17,n:"芒果冰",p:80,cat:"甜點",e:"🍧",opts:[]},
+{id:18,n:"紅豆湯",p:40,cat:"甜點",e:"🍵",opts:[]},
+];
+const CATS=["全部","主食","小菜","飲料","甜點"];
+const f$=n=>`$${n.toLocaleString()}`;
+
+// Get table number from URL params
+function getTable(){const p=new URLSearchParams(window.location.search);return p.get("table")||null;}
+function getMode(){const p=new URLSearchParams(window.location.search);return p.get("mode")||"order";}
+
+function App(){
+  const mode=getMode();
+  if(mode==="qr") return <QRGenerator/>;
+  return <CustomerOrder/>;
+}
+
+// ═══ QR Code Generator (for store staff) ═══
+function QRGenerator(){
+  const baseUrl=window.location.origin+window.location.pathname;
+  return(
+    <div>
+      <div className="header">
+        <div className="logo"><span>義早</span> EAT MORNING</div>
+        <div className="sub">QR CODE 產生器 — 列印後放置各桌</div>
+      </div>
+      <div className="qr-section">
+        <p style={{color:"var(--grayL)",fontSize:14,marginBottom:8}}>以下 QR Code 對應每張桌號，客人掃碼即可點餐</p>
+        <p style={{color:"var(--grayL)",fontSize:12}}>列印方式：Ctrl+P → 選擇印表機 → 列印</p>
+        <div className="qr-grid">
+          {Array.from({length:12},(_,i)=>i+1).map(t=>(
+            <div key={t} className="qr-card">
+              <QRCode value={`${baseUrl}?table=${t}`} size={120}/>
+              <div className="qr-table">桌 {t}</div>
+              <div style={{fontSize:10,color:"var(--grayL)",marginTop:4}}>掃碼點餐</div>
+            </div>
+          ))}
+        </div>
+        <div style={{marginTop:24,padding:16,background:"#fff",borderRadius:14,border:"1px solid var(--bdr)"}}>
+          <div style={{fontWeight:700,marginBottom:8}}>📋 外帶點餐 QR Code</div>
+          <div className="qr-card" style={{display:"inline-block"}}>
+            <QRCode value={`${baseUrl}?table=takeout`} size={140}/>
+            <div className="qr-table">外帶點餐</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function QRCode({value,size}){
+  const ref=useRef(null);
+  useEffect(()=>{
+    if(ref.current){
+      ref.current.innerHTML="";
+      new window.QRCode(ref.current,{text:value,width:size,height:size,colorDark:"#2d2a28",colorLight:"#ffffff",correctLevel:window.QRCode.CorrectLevel.M});
+    }
+  },[value,size]);
+  return <div ref={ref} style={{display:"inline-block"}}/>;
+}
+
+// ═══ Customer Ordering ═══
+function CustomerOrder(){
+  const tableNum=getTable();
+  const isTakeout=tableNum==="takeout";
+  const[cat,setCat]=useState("全部");
+  const[cart,setCart]=useState([]);
+  const[showOpts,setShowOpts]=useState(null);
+  const[selOpts,setSelOpts]=useState([]);
+  const[note,setNote]=useState("");
+  const[showCart,setShowCart]=useState(false);
+  const[submitted,setSubmitted]=useState(false);
+  const[orderNum,setOrderNum]=useState(null);
+
+  const filtered=MENU.filter(m=>cat==="全部"||m.cat===cat);
+  const total=cart.reduce((s,c)=>s+c.tp*c.qty,0);
+  const count=cart.reduce((s,c)=>s+c.qty,0);
+
+  function addItem(item){
+    if(item.opts.length>0){setShowOpts(item);setSelOpts([]);setNote("");}
+    else directAdd(item,[],"")}
+  function directAdd(item,opts,nt){
+    const ok=opts.map(o=>o.n).sort().join(",");
+    const ck=`${item.id}-${ok}-${nt}`;
+    const op=opts.reduce((s,o)=>s+o.p,0);
+    setCart(p=>{const i=p.findIndex(c=>c.ck===ck);if(i>=0){const n=[...p];n[i]={...n[i],qty:n[i].qty+1};return n;}return[...p,{...item,ck,qty:1,opts,note:nt,tp:item.p+op}];});
+  }
+  function updQty(ck,d){setCart(p=>p.map(c=>c.ck===ck?{...c,qty:c.qty+d}:c).filter(c=>c.qty>0));}
+
+  function submitOrder(){
+    const num=String(100+Math.floor(Math.random()*900));
+    const orderId=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    const order={
+      id:orderId,
+      num,
+      items:cart.map(c=>({id:c.id,n:c.n,e:c.e,qty:c.qty,tp:c.tp,opts:c.opts||[],nt:c.note||"",cat:c.cat,ck:c.ck,station:{"主食":"內場","小菜":"內場","飲料":"飲料站","甜點":"甜點站"}[c.cat]||"內場",cartKey:c.ck})),
+      sub:total,disc:0,svc:0,total,
+      tbl:isTakeout?null:parseInt(tableNum),
+      tp:isTakeout?"外帶":"內用",
+      status:"製作中",
+      time:new Date().toISOString(),
+      pay:"現場付款",
+      mbr:null,store:"義早交大店",
+      pno:isTakeout?parseInt(num):null,
+      cpn:null,ptsU:0,
+      source:"掃碼點餐"
+    };
+    // Write to Firestore — POS will pick up via real-time listener
+    try{
+      db.collection("pos_orders").doc(orderId).set(order)
+        .then(()=>console.log("Order saved to cloud"))
+        .catch(e=>{console.warn("Cloud save failed, saving locally:",e);
+          const q=JSON.parse(localStorage.getItem("pos_qr_orders")||"[]");q.push(order);localStorage.setItem("pos_qr_orders",JSON.stringify(q));});
+    }catch(e){
+      const q=JSON.parse(localStorage.getItem("pos_qr_orders")||"[]");q.push(order);localStorage.setItem("pos_qr_orders",JSON.stringify(q));
+    }
+    setOrderNum(num);
+    setSubmitted(true);
+    setCart([]);
+  }
+
+  if(submitted){
+    return(
+      <div>
+        <div className="header">
+          <div className="logo"><span>義早</span> EAT MORNING</div>
+          <div className="sub">PASTA · BURGER · BRUNCH</div>
+        </div>
+        <div className="success-screen">
+          <div className="success-icon">✅</div>
+          <div style={{fontSize:18,fontWeight:700,marginTop:16}}>點餐成功！</div>
+          <div className="success-num">#{orderNum}</div>
+          <div style={{fontSize:14,color:"var(--grayL)"}}>
+            {isTakeout?"請至櫃台等候取餐":"餐點製作中，請稍候"}
+          </div>
+          <button onClick={()=>{setSubmitted(false);setOrderNum(null);}} style={{marginTop:32,padding:"14px 32px",borderRadius:12,border:"none",background:"var(--gray)",color:"#fff",fontWeight:700,fontSize:15,cursor:"pointer",fontFamily:"inherit"}}>
+            繼續點餐
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if(!tableNum){
+    return(
+      <div>
+        <div className="header">
+          <div className="logo"><span>義早</span> EAT MORNING</div>
+          <div className="sub">PASTA · BURGER · BRUNCH</div>
+        </div>
+        <div style={{textAlign:"center",padding:"60px 20px"}}>
+          <div style={{fontSize:48,marginBottom:16}}>📷</div>
+          <div style={{fontSize:18,fontWeight:700,marginBottom:8}}>請掃描桌上 QR Code</div>
+          <div style={{fontSize:14,color:"var(--grayL)"}}>或請服務人員協助點餐</div>
+          <div style={{marginTop:32,fontSize:13,color:"var(--grayL)"}}>
+            店家管理員？<a href="?mode=qr" style={{color:"var(--ac2)",fontWeight:700}}>產生桌位 QR Code →</a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return(
+    <div>
+      <div className="header">
+        <div className="logo"><span>義早</span> EAT MORNING</div>
+        <div className="sub">PASTA · BURGER · BRUNCH</div>
+        <div className="table-info">{isTakeout?"🛍️ 外帶點餐":`🪑 桌 ${tableNum}`}</div>
+      </div>
+
+      {/* Categories */}
+      <div className="cats">
+        {CATS.map(c=><button key={c} className={`cat-btn${cat===c?" on":""}`} onClick={()=>setCat(c)}>{c}</button>)}
+      </div>
+
+      {/* Menu */}
+      <div className="menu">
+        {filtered.map((item,i)=>{
+          const inCart=cart.filter(c=>c.id===item.id).reduce((s,c)=>s+c.qty,0);
+          return(
+            <div key={item.id} className={`item${inCart>0?" in-cart":""}`} style={{animationDelay:`${i*0.05}s`}} onClick={()=>addItem(item)}>
+              <div className="item-emoji">{item.e}</div>
+              <div className="item-info">
+                <div className="item-name">{item.n}</div>
+                <div className="item-tag">{item.opts.length>0?"可客製 ":"" }{item.cat}</div>
+              </div>
+              <div className="item-price">{f$(item.p)}</div>
+              {inCart>0&&<div style={{background:"var(--ac)",color:"var(--gray)",borderRadius:"50%",width:24,height:24,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:900,fontSize:12,flexShrink:0}}>{inCart}</div>}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Options Modal */}
+      {showOpts&&(
+        <div className="overlay" onClick={()=>setShowOpts(null)}>
+          <div className="modal" onClick={e=>e.stopPropagation()}>
+            <h2>{showOpts.e} {showOpts.n}</h2>
+            <div className="opt-group">
+              <div className="opt-label">選擇加購 / 口味</div>
+              <div className="opt-btns">
+                {showOpts.opts.map(o=>{
+                  const sel=selOpts.find(x=>x.n===o.n);
+                  return<button key={o.n} className={`opt-btn${sel?" on":""}`}
+                    onClick={()=>setSelOpts(p=>sel?p.filter(x=>x.n!==o.n):[...p,o])}>
+                    {o.n}{o.p>0&&` +$${o.p}`}
+                  </button>;
+                })}
+              </div>
+            </div>
+            <div className="opt-group">
+              <div className="opt-label">備註</div>
+              <input className="note-input" value={note} onChange={e=>setNote(e.target.value)} placeholder="例：不要蔥、少油"/>
+            </div>
+            <div className="modal-btns">
+              <button onClick={()=>setShowOpts(null)} style={{background:"var(--bg)",color:"var(--grayL)",border:"1px solid var(--bdr)"}}>取消</button>
+              <button onClick={()=>{directAdd(showOpts,selOpts,note);setShowOpts(null);}} style={{background:"var(--ac)",color:"var(--gray)"}}>加入 {f$(showOpts.p+selOpts.reduce((s,o)=>s+o.p,0))}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cart Review Modal */}
+      {showCart&&(
+        <div className="overlay" onClick={()=>setShowCart(false)}>
+          <div className="modal" onClick={e=>e.stopPropagation()}>
+            <h2>🛒 確認訂單</h2>
+            <div style={{marginBottom:16}}>
+              <div style={{fontSize:13,color:"var(--grayL)",marginBottom:8}}>{isTakeout?"外帶":"內用"}{!isTakeout&&` · 桌 ${tableNum}`}</div>
+              {cart.map(c=>(
+                <div key={c.ck} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 0",borderBottom:"1px solid var(--bdr)"}}>
+                  <span style={{fontSize:20}}>{c.e}</span>
+                  <div style={{flex:1}}>
+                    <div style={{fontWeight:600,fontSize:14}}>{c.n}</div>
+                    {c.opts.length>0&&<div style={{fontSize:11,color:"var(--grayL)"}}>{c.opts.map(o=>o.n).join(", ")}</div>}
+                    {c.note&&<div style={{fontSize:11,color:"var(--ac2)"}}>📝 {c.note}</div>}
+                  </div>
+                  <div className="item-qty">
+                    <button className="qty-btn" onClick={()=>updQty(c.ck,-1)}>−</button>
+                    <span className="qty-num">{c.qty}</span>
+                    <button className="qty-btn" onClick={()=>updQty(c.ck,1)}>+</button>
+                  </div>
+                  <div style={{fontWeight:700,minWidth:50,textAlign:"right"}}>{f$(c.tp*c.qty)}</div>
+                </div>
+              ))}
+              <div className="confirm-total">
+                <span>合計</span>
+                <span style={{color:"var(--ac2)"}}>{f$(total)}</span>
+              </div>
+            </div>
+            <div className="modal-btns">
+              <button onClick={()=>setShowCart(false)} style={{background:"var(--bg)",color:"var(--grayL)",border:"1px solid var(--bdr)"}}>繼續點</button>
+              <button onClick={()=>{setShowCart(false);submitOrder();}} style={{background:"var(--gray)",color:"#fff"}}>送出訂單</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cart Bar */}
+      {count>0&&(
+        <div className="cart-bar">
+          <div style={{display:"flex",alignItems:"center",gap:12}}>
+            <div className="cart-count">{count}</div>
+            <div className="cart-total">{f$(total)}</div>
+          </div>
+          <button className="cart-btn" onClick={()=>setShowCart(true)}>
+            查看訂單
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body>
+</html>
